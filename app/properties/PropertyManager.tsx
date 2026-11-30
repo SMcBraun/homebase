@@ -369,6 +369,13 @@ export default function PropertyManager() {
                     >
                       Edit
                     </Link>
+                    <Link
+                      href={`/properties/${property.id}/history`}
+                      aria-label={`View completion history for ${property.name}`}
+                      className={outlineButton}
+                    >
+                      View history
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {
