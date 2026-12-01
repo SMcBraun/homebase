@@ -8,10 +8,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { Property } from "@/lib/types";
 import { friendlyError } from "./friendlyError";
-import { authClient } from "@/lib/auth-client";
 
 type LoadStatus = "loading" | "ready" | "signed-out" | "error";
 type Notice = { type: "success" | "error"; text: string };
@@ -36,7 +34,6 @@ const dangerButton = `inline-flex min-h-11 items-center justify-center rounded-l
 const cancelButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 font-semibold text-gray-800 hover:bg-gray-100 ${focusRing}`;
 
 export default function PropertyManager() {
-  const router = useRouter();
 
   // The list and whether it has loaded
   const [properties, setProperties] = useState<Property[]>([]);
@@ -55,36 +52,6 @@ export default function PropertyManager() {
 
   // Success or error message shown above the list
   const [notice, setNotice] = useState<Notice | null>(null);
-
-  // Sign-out state
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState<string | null>(null);
-
-  // Sign out the current user
-  async function handleSignOut() {
-    setSigningOut(true);
-    setSignOutError(null);
-
-    try {
-      const result = await authClient.signOut();
-
-      if (result.error) {
-        setSignOutError(
-          "We couldn't sign you out. Please try again."
-        );
-        return;
-      }
-
-      router.replace("/sign-in");
-      router.refresh();
-    } catch {
-      setSignOutError(
-        "We couldn't sign you out. Please try again."
-      );
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   // Load the signed-in user's properties when the page opens
   useEffect(() => {
@@ -227,13 +194,6 @@ export default function PropertyManager() {
 
   return (
     <div className="space-y-8">
-      {/* Sign-out error */}
-      {signOutError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">
-          {signOutError}
-        </p>
-      )}
-
       {/* Success or error message */}
       {notice && (
         <p
@@ -338,16 +298,6 @@ export default function PropertyManager() {
             Your properties
           </h2>
 
-          {status === "ready" && (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={signingOut}
-              className={outlineButton}
-            >
-              {signingOut ? "Signing out..." : "Sign out"}
-            </button>
-          )}
         </div>
 
         {status === "loading" && (

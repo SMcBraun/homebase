@@ -15,6 +15,13 @@ interface CompletionRecord {
   createdAt: string;
 }
 
+function formatCurrency(value: string | number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(Number(value));
+}
+
 type LoadStatus =
   | "loading"
   | "ready"
@@ -33,6 +40,8 @@ export default function CompletionHistoryManager({
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [completedAt, setCompletedAt] = useState("");
   const [notes, setNotes] = useState("");
   const [actualCost, setActualCost] = useState("");
@@ -95,7 +104,7 @@ export default function CompletionHistoryManager({
     return () => {
       cancelled = true;
     };
-  }, [propertyId]);
+  }, [propertyId, retryCount]);
 
   function startEditing(record: CompletionRecord) {
     setEditingId(record.id);
@@ -179,13 +188,8 @@ export default function CompletionHistoryManager({
   }
 
   async function handleDelete(recordId: string) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this completion record? This cannot be undone."
-    );
-
-    if (!confirmed) return;
-
     setDeletingId(recordId);
+    setError("");
     setError("");
 
     try {
@@ -207,6 +211,7 @@ export default function CompletionHistoryManager({
       setRecords((current) =>
         current.filter((record) => record.id !== recordId)
       );
+      setConfirmingDeleteId(null);
 
       if (editingId === recordId) {
         cancelEditing();
@@ -278,10 +283,10 @@ export default function CompletionHistoryManager({
 
       {status === "error" ? (
         <div className="mt-4 rounded-lg bg-white p-6 shadow-sm">
-          <p className="text-gray-700">{error}</p>
+          <p className="text-gray-700">Please try again.</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => setRetryCount((count) => count + 1)}
             className="mt-4 min-h-11 rounded-lg bg-blue-800 px-5 font-semibold text-white hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
           >
             Try again
@@ -350,7 +355,7 @@ export default function CompletionHistoryManager({
                       htmlFor={`cost-${record.id}`}
                       className="block text-sm font-medium text-gray-700"
                     >
-                      Actual cost
+                      Actual cost (USD)
                     </label>
                     <input
                       id={`cost-${record.id}`}
@@ -405,7 +410,7 @@ export default function CompletionHistoryManager({
                     </div>
                     {record.actualCost !== null && (
                       <p className="font-semibold text-gray-900">
-                        Actual cost: {String(record.actualCost)}
+                        Actual cost: {formatCurrency(record.actualCost)}
                       </p>
                     )}
                   </div>
@@ -431,13 +436,39 @@ export default function CompletionHistoryManager({
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(record.id)}
+                      onClick={() => setConfirmingDeleteId(record.id)}
                       disabled={deletingId === record.id}
                       className="min-h-11 rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
                     >
-                      {deletingId === record.id ? "Deleting..." : "Delete"}
+                      Delete
                     </button>
                   </div>
+
+                  {confirmingDeleteId === record.id && (
+                    <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
+                      <p className="text-sm text-red-800">
+                        Are you sure you want to delete this completion record? This cannot be undone.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(record.id)}
+                          disabled={deletingId === record.id}
+                          className="min-h-11 rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {deletingId === record.id ? "Deleting..." : "Delete record"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingDeleteId(null)}
+                          disabled={deletingId === record.id}
+                          className="min-h-11 rounded-lg border border-gray-300 bg-white px-4 font-semibold text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </article>
