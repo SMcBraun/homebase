@@ -1,9 +1,10 @@
+
 "use client";
 
 // Property pages (issues #15 and #8)
 // The working part of /properties: lists the signed-in user's properties,
 // adds new ones, and deletes them only after a clear warning.
-// Runs in the browser and calls the Property API from PR #14.
+// Runs in the browser and calls the Property API.
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -26,13 +27,14 @@ const inputClasses =
 
 const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-5 font-semibold text-white hover:bg-blue-900 disabled:opacity-60 ${focusRing}`;
 
-const outlineButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-blue-800 bg-white px-4 font-semibold text-blue-800 hover:bg-blue-50 ${focusRing}`;
+const outlineButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-blue-800 bg-white px-4 font-semibold text-blue-800 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`;
 
 const dangerButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:opacity-60 ${focusRing}`;
 
 const cancelButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 font-semibold text-gray-800 hover:bg-gray-100 ${focusRing}`;
 
 export default function PropertyManager() {
+
   // The list and whether it has loaded
   const [properties, setProperties] = useState<Property[]>([]);
   const [status, setStatus] = useState<LoadStatus>("loading");
@@ -75,8 +77,6 @@ export default function PropertyManager() {
 
         setProperties(data.properties);
         setStatus("ready");
-        // Clear any old message when the list loads again
-        // (for example, after coming back from the Edit page)
         setNotice(null);
       } catch {
         if (!ignore) setStatus("error");
@@ -85,7 +85,6 @@ export default function PropertyManager() {
 
     loadProperties();
 
-    // If the user leaves the page before loading finishes, ignore the answer
     return () => {
       ignore = true;
     };
@@ -97,7 +96,6 @@ export default function PropertyManager() {
     setFormError(null);
     setNotice(null);
 
-    // Quick checks first, so the user gets a clear message right away
     if (!name.trim()) {
       setFormError("Please enter a property name.");
       return;
@@ -129,7 +127,6 @@ export default function PropertyManager() {
 
       const data: { property: Property } = await response.json();
 
-      // Add the new property to the list without reloading the page
       setProperties((current) => sortByName([...current, data.property]));
       setName("");
       setLocation("");
@@ -145,7 +142,6 @@ export default function PropertyManager() {
   }
 
   // Delete a property (DELETE /api/properties/[propertyId])
-  // Only runs after the user clicks "Yes, delete" in the warning (issue #8)
   async function handleDelete(property: Property) {
     setDeletingId(property.id);
     setNotice(null);
@@ -167,7 +163,6 @@ export default function PropertyManager() {
         return;
       }
 
-      // Remove it from the list without reloading the page
       setProperties((current) => current.filter((p) => p.id !== property.id));
       setConfirmingId(null);
       setNotice({ type: "success", text: `"${property.name}" was deleted.` });
@@ -183,16 +178,23 @@ export default function PropertyManager() {
 
   // Not signed in: the API answered 401
   if (status === "signed-out") {
-    return (
-      <p className="rounded-xl bg-white p-5 text-gray-800 shadow-sm">
-        Please sign in to see and manage your properties.
-      </p>
-    );
-  }
+  return (
+    <p className="rounded-xl bg-white p-5 text-gray-800 shadow-sm">
+      Please{" "}
+      <Link
+        href="/sign-in"
+        className="font-semibold text-blue-800 underline hover:text-blue-900"
+      >
+        sign in
+      </Link>{" "}
+      to see and manage your properties.
+    </p>
+  );
+}
 
   return (
     <div className="space-y-8">
-      {/* Success or error message (read aloud by screen readers) */}
+      {/* Success or error message */}
       {notice && (
         <p
           role={notice.type === "error" ? "alert" : "status"}
@@ -206,7 +208,7 @@ export default function PropertyManager() {
         </p>
       )}
 
-      {/* Add property form (shown once the list has loaded) */}
+      {/* Add property form */}
       {status === "ready" && (
         <section
           aria-labelledby="add-property-heading"
@@ -288,12 +290,15 @@ export default function PropertyManager() {
 
       {/* The list of properties */}
       <section aria-labelledby="your-properties-heading">
-        <h2
-          id="your-properties-heading"
-          className="text-xl font-semibold text-blue-800"
-        >
-          Your properties
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="your-properties-heading"
+            className="text-xl font-semibold text-blue-800"
+          >
+            Your properties
+          </h2>
+
+        </div>
 
         {status === "loading" && (
           <p role="status" className="mt-4 text-gray-700">
@@ -303,7 +308,7 @@ export default function PropertyManager() {
 
         {status === "error" && (
           <p role="alert" className="mt-4 text-red-700">
-            We couldn&apos;t load your properties. Please refresh the page to try
+            We could not load your properties. Please refresh the page to try
             again.
           </p>
         )}
@@ -323,6 +328,7 @@ export default function PropertyManager() {
                   {property.name}
                 </h3>
                 <p className="text-gray-700">{property.location}</p>
+
                 {property.notes && (
                   <p className="mt-2 whitespace-pre-line text-sm text-gray-600">
                     {property.notes}
@@ -330,7 +336,6 @@ export default function PropertyManager() {
                 )}
 
                 {confirmingId === property.id ? (
-                  // Delete warning (issue #8): says exactly what will be lost
                   <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
                     <p
                       id={`delete-warning-${property.id}`}
@@ -340,6 +345,7 @@ export default function PropertyManager() {
                       will also delete all of its maintenance tasks, schedules,
                       and maintenance history. This can&apos;t be undone.
                     </p>
+
                     <div className="mt-3 flex flex-wrap gap-3">
                       <button
                         type="button"
@@ -350,6 +356,7 @@ export default function PropertyManager() {
                       >
                         {deletingId === property.id ? "Deleting..." : "Yes, delete"}
                       </button>
+
                       <button
                         type="button"
                         onClick={() => setConfirmingId(null)}
@@ -369,6 +376,15 @@ export default function PropertyManager() {
                     >
                       Edit
                     </Link>
+
+                    <Link
+                      href={`/properties/${property.id}/history`}
+                      aria-label={`View completion history for ${property.name}`}
+                      className={outlineButton}
+                    >
+                      View history
+                    </Link>
+
                     <button
                       type="button"
                       onClick={() => {
