@@ -275,7 +275,7 @@ export default function CompletionHistoryManager({
       {error && (
         <p
           role="alert"
-          className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+          className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-800"
         >
           {error}
         </p>
@@ -410,7 +410,7 @@ export default function CompletionHistoryManager({
                     </div>
                     {record.actualCost !== null && (
                       <p className="font-semibold text-gray-900">
-                        Actual cost: {formatCurrency(record.actualCost)}
+                        Actual cost: {formatCurrency(record.actualCost)} USD
                       </p>
                     )}
                   </div>
@@ -438,7 +438,7 @@ export default function CompletionHistoryManager({
                       type="button"
                       onClick={() => setConfirmingDeleteId(record.id)}
                       disabled={deletingId === record.id}
-                      className="min-h-11 rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                      className="min-h-11 rounded-lg bg-red-800 px-4 font-semibold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800"
                     >
                       Delete
                     </button>
@@ -454,7 +454,7 @@ export default function CompletionHistoryManager({
                           type="button"
                           onClick={() => handleDelete(record.id)}
                           disabled={deletingId === record.id}
-                          className="min-h-11 rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="min-h-11 rounded-lg bg-red-800 px-4 font-semibold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {deletingId === record.id ? "Deleting..." : "Delete record"}
                         </button>

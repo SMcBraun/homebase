@@ -1,10 +1,11 @@
-
 "use client";
 
 // Property pages (issues #15 and #8)
 // The working part of /properties: lists the signed-in user's properties,
 // adds new ones, and deletes them only after a clear warning.
 // Runs in the browser and calls the Property API.
+// Each card now has a "Tasks" button that opens that home's Maintenance Tasks page.
+// Colors updated to pass WCAG AAA contrast (red-800 instead of red-600/red-700).
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -25,13 +26,15 @@ const focusRing =
 const inputClasses =
   "mt-1 block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-800";
 
-const primaryButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-5 font-semibold text-white hover:bg-blue-900 disabled:opacity-60 ${focusRing}`;
+const primaryButton = `inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-800 px-6 text-lg font-bold text-white shadow-md transition hover:bg-blue-900 motion-safe:hover:-translate-y-0.5 disabled:opacity-60 ${focusRing}`;
 
-const outlineButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-blue-800 bg-white px-4 font-semibold text-blue-800 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`;
+const tasksButton = `inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-400 px-5 font-bold text-gray-900 shadow-sm transition hover:bg-amber-300 ${focusRing}`;
 
-const dangerButton = `inline-flex min-h-11 items-center justify-center rounded-lg bg-red-600 px-4 font-semibold text-white hover:bg-red-700 disabled:opacity-60 ${focusRing}`;
+const outlineButton = `inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-blue-800 bg-white px-4 font-semibold text-blue-800 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`;
 
-const cancelButton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 font-semibold text-gray-800 hover:bg-gray-100 ${focusRing}`;
+const dangerButton = `inline-flex min-h-11 items-center justify-center rounded-xl bg-red-800 px-4 font-semibold text-white hover:bg-red-900 disabled:opacity-60 ${focusRing}`;
+
+const cancelButton = `inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 font-semibold text-gray-800 hover:bg-gray-100 ${focusRing}`;
 
 export default function PropertyManager() {
 
@@ -67,7 +70,7 @@ export default function PropertyManager() {
           return;
         }
 
-        if (!response.ok) {
+        if (response.ok === false) {
           setStatus("error");
           return;
         }
@@ -79,7 +82,7 @@ export default function PropertyManager() {
         setStatus("ready");
         setNotice(null);
       } catch {
-        if (!ignore) setStatus("error");
+        if (ignore === false) setStatus("error");
       }
     }
 
@@ -96,12 +99,12 @@ export default function PropertyManager() {
     setFormError(null);
     setNotice(null);
 
-    if (!name.trim()) {
+    if (name.trim() === "") {
       setFormError("Please enter a property name.");
       return;
     }
 
-    if (!location.trim()) {
+    if (location.trim() === "") {
       setFormError("Please enter the property's location.");
       return;
     }
@@ -115,7 +118,7 @@ export default function PropertyManager() {
         body: JSON.stringify({ name, location, notes }),
       });
 
-      if (!response.ok) {
+      if (response.ok === false) {
         setFormError(
           await friendlyError(
             response,
@@ -152,7 +155,7 @@ export default function PropertyManager() {
         { method: "DELETE" }
       );
 
-      if (!response.ok) {
+      if (response.ok === false) {
         setNotice({
           type: "error",
           text: await friendlyError(
@@ -163,7 +166,9 @@ export default function PropertyManager() {
         return;
       }
 
-      setProperties((current) => current.filter((p) => p.id !== property.id));
+      setProperties((current) =>
+        current.filter((p) => (p.id === property.id) === false)
+      );
       setConfirmingId(null);
       setNotice({ type: "success", text: `"${property.name}" was deleted.` });
     } catch {
@@ -178,19 +183,19 @@ export default function PropertyManager() {
 
   // Not signed in: the API answered 401
   if (status === "signed-out") {
-  return (
-    <p className="rounded-xl bg-white p-5 text-gray-800 shadow-sm">
-      Please{" "}
-      <Link
-        href="/sign-in"
-        className="font-semibold text-blue-800 underline hover:text-blue-900"
-      >
-        sign in
-      </Link>{" "}
-      to see and manage your properties.
-    </p>
-  );
-}
+    return (
+      <p className="rounded-xl bg-white p-5 text-gray-800 shadow-sm">
+        Please{" "}
+        <Link
+          href="/sign-in"
+          className="font-semibold text-blue-800 underline hover:text-blue-900"
+        >
+          sign in
+        </Link>{" "}
+        to see and manage your properties.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -200,8 +205,8 @@ export default function PropertyManager() {
           role={notice.type === "error" ? "alert" : "status"}
           className={
             notice.type === "error"
-              ? "rounded-lg border border-red-200 bg-red-50 p-3 text-red-800"
-              : "rounded-lg border border-blue-200 bg-blue-50 p-3 text-blue-900"
+              ? "rounded-lg border border-red-200 bg-red-50 p-3 font-medium text-red-800"
+              : "rounded-lg border border-blue-200 bg-blue-50 p-3 font-medium text-blue-900"
           }
         >
           {notice.text}
@@ -212,11 +217,11 @@ export default function PropertyManager() {
       {status === "ready" && (
         <section
           aria-labelledby="add-property-heading"
-          className="rounded-xl border-t-4 border-amber-500 bg-white p-5 shadow-sm"
+          className="rounded-2xl border-t-4 border-amber-500 bg-white p-5 shadow-md sm:p-6"
         >
           <h2
             id="add-property-heading"
-            className="text-xl font-semibold text-blue-800"
+            className="text-2xl font-bold text-blue-900"
           >
             Add a property
           </h2>
@@ -276,7 +281,7 @@ export default function PropertyManager() {
             </div>
 
             {formError && (
-              <p id="add-property-error" role="alert" className="text-red-700">
+              <p id="add-property-error" role="alert" className="font-medium text-red-800">
                 {formError}
               </p>
             )}
@@ -293,11 +298,10 @@ export default function PropertyManager() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="your-properties-heading"
-            className="text-xl font-semibold text-blue-800"
+            className="text-2xl font-bold text-blue-900"
           >
             Your properties
           </h2>
-
         </div>
 
         {status === "loading" && (
@@ -307,14 +311,14 @@ export default function PropertyManager() {
         )}
 
         {status === "error" && (
-          <p role="alert" className="mt-4 text-red-700">
+          <p role="alert" className="mt-4 font-medium text-red-800">
             We could not load your properties. Please refresh the page to try
             again.
           </p>
         )}
 
         {status === "ready" && properties.length === 0 && (
-          <p className="mt-4 text-gray-700">
+          <p className="mt-4 rounded-2xl bg-white p-5 text-gray-700 shadow-sm">
             You haven&apos;t added any properties yet. Use the form above to add
             your first one.
           </p>
@@ -323,14 +327,17 @@ export default function PropertyManager() {
         {status === "ready" && properties.length > 0 && (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2">
             {properties.map((property) => (
-              <li key={property.id} className="rounded-xl bg-white p-5 shadow-sm">
-                <h3 className="text-lg font-semibold text-blue-800">
+              <li
+                key={property.id}
+                className="rounded-2xl border-t-4 border-blue-800 bg-white p-5 shadow-md"
+              >
+                <h3 className="text-xl font-bold text-blue-900">
                   {property.name}
                 </h3>
                 <p className="text-gray-700">{property.location}</p>
 
                 {property.notes && (
-                  <p className="mt-2 whitespace-pre-line text-sm text-gray-600">
+                  <p className="mt-2 whitespace-pre-line text-sm text-gray-700">
                     {property.notes}
                   </p>
                 )}
@@ -369,6 +376,14 @@ export default function PropertyManager() {
                   </div>
                 ) : (
                   <div className="mt-4 flex flex-wrap gap-3">
+                    <Link
+                      href={`/properties/${property.id}/tasks`}
+                      aria-label={`Maintenance tasks for ${property.name}`}
+                      className={tasksButton}
+                    >
+                      Tasks
+                    </Link>
+
                     <Link
                       href={`/properties/${property.id}/edit`}
                       aria-label={`Edit ${property.name}`}
