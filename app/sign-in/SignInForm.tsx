@@ -1,5 +1,20 @@
 "use client";
 
+/*
+  SignInForm
+
+  PLAIN ENGLISH: The Sign in form. After a successful sign-in it clears
+  itself (email and password, and the eye goes back to hidden).
+  LOGIC: formKey is a number that goes up by 1 after success. React treats a
+  form with a new key as a brand-new form, so everything inside resets.
+  WHY WE NEED IT: Next.js keeps recent pages paused in memory for a fast Back
+  button. Without clearing, the old email and password showed up again after
+  Sign out, which is a privacy risk on a shared computer.
+  LEARNING GAP: Clearing the state variables empties the boxes, and changing
+  the key also resets the eye button, because that state lives inside the
+  PasswordInput component, not in this form.
+*/
+
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +28,7 @@ export default function SignInForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,6 +45,11 @@ export default function SignInForm() {
         setError(result.error.message || "Unable to sign in. Please try again.");
         return;
       }
+
+      // Clear the form so nothing is left behind after Sign out
+      setEmail("");
+      setPassword("");
+      setFormKey((current) => current + 1);
 
       router.push("/properties");
       router.refresh();
@@ -48,11 +69,11 @@ export default function SignInForm() {
 
         <div className="p-6 sm:p-8">
           <h1 className="text-3xl font-bold text-blue-900">Welcome back</h1>
-          <p className="mt-2 text-gray-600">
+          <p className="mt-2 text-gray-700">
             Sign in to manage your properties and maintenance tasks.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form key={formKey} onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>
               <label
                 htmlFor="email"
@@ -106,7 +127,7 @@ export default function SignInForm() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-gray-600">
+          <p className="mt-6 text-center text-sm text-gray-700">
             Don&apos;t have an account?{" "}
             <Link
               href="/sign-up"

@@ -1,5 +1,20 @@
 "use client";
 
+/*
+  SignUpForm
+
+  PLAIN ENGLISH: The Sign up form. After an account is created it clears
+  itself (name, email, and password, and the eye goes back to hidden).
+  LOGIC: formKey is a number that goes up by 1 after success. React treats a
+  form with a new key as a brand-new form, so everything inside resets.
+  WHY WE NEED IT: Next.js keeps recent pages paused in memory for a fast Back
+  button. Without clearing, the old details could show up again later, which
+  is a privacy risk on a shared computer.
+  LEARNING GAP: Clearing the state variables empties the boxes, and changing
+  the key also resets the eye button, because that state lives inside the
+  PasswordInput component, not in this form.
+*/
+
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -14,6 +29,7 @@ export default function SignUpForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isPending, setIsPending] = useState(false);
+  const [formKey, setFormKey] = useState(0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,6 +47,12 @@ export default function SignUpForm() {
         setError(result.error.message || "Unable to create your account. Please try again.");
         return;
       }
+
+      // Clear the form so nothing is left behind after Sign out
+      setName("");
+      setEmail("");
+      setPassword("");
+      setFormKey((current) => current + 1);
 
       router.push("/properties");
       router.refresh();
@@ -50,11 +72,11 @@ export default function SignUpForm() {
 
         <div className="p-6 sm:p-8">
           <h1 className="text-3xl font-bold text-blue-900">Create your account</h1>
-          <p className="mt-2 text-gray-600">
+          <p className="mt-2 text-gray-700">
             Sign up to start managing your properties and maintenance tasks.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form key={formKey} onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>
               <label
                 htmlFor="name"
@@ -110,7 +132,7 @@ export default function SignUpForm() {
                 onChange={setPassword}
                 describedBy="password-hint"
               />
-              <p id="password-hint" className="mt-1 text-sm text-gray-600">
+              <p id="password-hint" className="mt-1 text-sm text-gray-700">
                 Use at least 8 characters.
               </p>
             </div>
@@ -133,7 +155,7 @@ export default function SignUpForm() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-gray-600">
+          <p className="mt-6 text-center text-sm text-gray-700">
             Already have an account?{" "}
             <Link
               href="/sign-in"
