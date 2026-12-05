@@ -10,8 +10,11 @@
   WHY WE NEED IT: Issue #5 and the Design & UX row both ask for empty states
   instead of a blank page.
 
-  LEARNING GAP: A blank page makes users think the app is broken. A clear
-  empty message tells them it worked and there is simply nothing there yet.
+  LEARNING GAP: This box has a light gray background (gray-100), not white.
+  gray-600 text passes AAA contrast on white (7.5) but only scores 6.86 on
+  light gray, which fails AAA (needs 7). CSS Overview caught it, so the
+  message now uses gray-700 (about 9). Always check text against the
+  background it actually sits on, not just against white.
 */
 
 import Link from "next/link";
@@ -31,12 +34,12 @@ export default function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className="rounded-lg border border-dashed border-gray-300 bg-gray-100 p-6 text-center">
-      <p className="text-base font-semibold text-gray-800">{title}</p>
-      <p className="mt-1 text-sm text-gray-600">{message}</p>
+      <p className="text-base font-semibold text-gray-900">{title}</p>
+      <p className="mt-1 text-sm text-gray-700">{message}</p>
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
-          className="mt-4 inline-block rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-800 px-5 text-sm font-semibold text-white hover:bg-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
         >
           {actionLabel}
         </Link>
