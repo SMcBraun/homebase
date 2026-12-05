@@ -1,8 +1,42 @@
 @import "tailwindcss";
 
+/*
+  HomeBase design system (issue #5)
+
+  PLAIN ENGLISH: This file is the "style rulebook" for every page. It lists the
+  HomeBase colors and the main font so every page looks like the same app.
+
+  LOGIC: The colors below match the Tailwind classes already used on the
+  Properties pages, so new and old pages match:
+    Brand (headings, buttons, links) ... blue-800  #1e40af  (hover: blue-900 #1e3a8a)
+    Page background .................... gray-100  #f3f4f6
+    Cards and forms .................... white     #ffffff
+    Main text .......................... gray-800  #1f2937  (softer: gray-600 #4b5563)
+    Due soon / highlight ............... amber-500 #f59e0b
+    Overdue / delete / errors .......... red-700   #b91c1c  (light: red-50 #fef2f2)
+
+  Type scale (Tailwind sizes used across pages):
+    Page title ......... text-3xl font-bold
+    Section heading .... text-xl font-semibold
+    Body text .......... text-base
+    Small details ...... text-sm
+
+  WHY WE NEED IT: The rubric's Design & UX row asks for a defined palette and
+  type scale applied the same way everywhere.
+
+  LEARNING GAP: The starter file had a dark mode that turned the background
+  black on phones set to dark mode. Our pages use dark gray text, so that would
+  cause color contrast errors. HomeBase uses one light theme only.
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3f4f6;
+  --foreground: #1f2937;
+  --brand: #1e40af;
+  --brand-dark: #1e3a8a;
+  --accent: #f59e0b;
+  --danger: #b91c1c;
+  --surface: #ffffff;
 }
 
 @theme inline {
@@ -12,15 +46,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/*
+  PLAIN ENGLISH: Every page starts with the gray background, dark gray text,
+  and the Geist font (loaded in layout.tsx).
+  LEARNING GAP: The starter file set the font to Arial here, which quietly
+  replaced the Geist font for the whole site. Using var(--font-sans) fixes that.
+*/
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
