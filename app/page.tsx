@@ -2,8 +2,9 @@
   Home page = HomeBase Dashboard (issue #5, color refresh)
 
   PLAIN ENGLISH: The first page people see. A big welcome banner with the
-  HomeBase house picture and two large buttons, then the live task lists
-  (overdue and upcoming) for the signed-in user.
+  HomeBase house picture and one large button, then the live task lists
+  (overdue and upcoming) for the signed-in user. Each task in the lists is
+  clickable and opens its full details.
 
   LOGIC: This file is a server component, so the banner is ready right away.
   The task lists come from <DashboardTasks />, a client component that calls
@@ -12,9 +13,10 @@
   WHY WE NEED IT: It replaces the default Next.js starter page and makes the
   app's purpose clear at first glance (Design & UX and Product Demo rows).
 
-  LEARNING GAP: The banner text is white on navy (blue-950 to blue-800), which
-  passes AAA contrast. The amber button uses dark gray-900 text, because white
-  text on amber would fail contrast.
+  LEARNING GAP: A button should take the user somewhere new. The old "See my
+  tasks" button only scrolled to a list that was already on screen, so it was
+  removed after user testing. The banner text is white on navy, which passes
+  AAA contrast, and the amber button uses dark gray-900 text.
 */
 
 import Link from "next/link";
@@ -37,19 +39,13 @@ export default function Home() {
               Keep every home in great shape. See overdue chores first, then
               what&apos;s coming up next, all in one place.
             </p>
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+            <div className="mt-8">
               <Link
                 href="/properties"
                 className="inline-flex min-h-14 items-center justify-center rounded-xl bg-amber-400 px-7 text-lg font-bold text-gray-900 shadow-lg transition hover:bg-amber-300 motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"
               >
                 Go to My Properties
               </Link>
-              <a
-                href="#tasks"
-                className="inline-flex min-h-14 items-center justify-center rounded-xl border-2 border-white px-7 text-lg font-bold text-white transition hover:bg-white hover:text-blue-900 motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300"
-              >
-                See my tasks
-              </a>
             </div>
           </div>
           <HouseIllustration className="mx-auto w-full max-w-md drop-shadow-xl" />
@@ -59,7 +55,8 @@ export default function Home() {
       <section id="tasks" className="mt-10 scroll-mt-24">
         <h2 className="text-2xl font-bold text-blue-900">What needs attention</h2>
         <p className="mt-1 text-gray-700">
-          Overdue tasks first, then what&apos;s coming up next.
+          Overdue tasks first, then what&apos;s coming up next. Click a task to
+          see its details.
         </p>
         <div className="mt-5">
           <DashboardTasks />

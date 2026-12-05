@@ -365,6 +365,14 @@ export default function TaskManager({
     };
   }, [propertyId]);
 
+  useEffect(() => {
+    if (status === "ready" && window.location.hash) {
+      document
+        .getElementById(window.location.hash.slice(1))
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [status]);
+
   async function refreshTasks() {
     const result = await fetchTasks(propertyId);
     if (typeof result === "string") {
@@ -423,6 +431,9 @@ export default function TaskManager({
         type: "success",
         text: `"${result.body.title}" was added to your to-do list.`,
       });
+      document
+        .getElementById("todo")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch {
       setAddError(
         "We couldn't reach the server. Please check your connection and try again."
@@ -709,7 +720,7 @@ export default function TaskManager({
         </form>
       </section>
 
-      <section aria-labelledby="todo-heading">
+      <section id="todo" aria-labelledby="todo-heading" className="scroll-mt-28">
         <h2 id="todo-heading" className="text-2xl font-bold text-blue-900">
           To do ({pending.length})
         </h2>
@@ -735,7 +746,8 @@ export default function TaskManager({
               return (
                 <li
                   key={task.id}
-                  className={`rounded-2xl border-l-8 bg-white p-5 shadow-md ${
+                  id={`task-${task.id}`}
+                  className={`scroll-mt-28 rounded-2xl border-l-8 bg-white p-5 shadow-md target:ring-4 target:ring-amber-400 ${
                     isOverdue
                       ? "border-red-800"
                       : isDueSoon
