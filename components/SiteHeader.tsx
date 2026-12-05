@@ -11,6 +11,9 @@ export default function SiteHeader() {
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
 
+  // Show the user's name, or their email if no name was saved.
+  const signedInName = session?.user?.name || session?.user?.email || "";
+
   async function handleSignOut() {
     setSigningOut(true);
     setError("");
@@ -34,7 +37,7 @@ export default function SiteHeader() {
 
   return (
     <header className="border-b border-gray-200 bg-white">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between px-4">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Link
           href="/"
           className="text-xl font-bold text-blue-800"
@@ -42,10 +45,19 @@ export default function SiteHeader() {
           HomeBase
         </Link>
 
-        {!isPending && (
+        {isPending === false && (
           <nav className="flex items-center gap-4">
             {session?.user ? (
               <>
+                <span
+                  className="max-w-40 truncate text-sm text-gray-600 sm:max-w-xs"
+                  title={signedInName}
+                >
+                  <span className="hidden sm:inline">Signed in as </span>
+                  <span className="font-semibold text-gray-900">
+                    {signedInName}
+                  </span>
+                </span>
                 <Link
                   href="/properties"
                   className="font-medium text-gray-700 hover:text-blue-800"
