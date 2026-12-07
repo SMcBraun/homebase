@@ -1,3 +1,4 @@
+
 "use client";
 
 /*
@@ -18,7 +19,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { signIn } from "next-auth/react";
 import PasswordInput from "@/components/PasswordInput";
 import HouseIllustration from "@/components/HouseIllustration";
 
@@ -37,18 +38,43 @@ export default function SignUpForm() {
     setIsPending(true);
 
     try {
-      const result = await authClient.signUp.email({
-        name,
-        email,
-        password,
+      const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+        }),
       });
 
-      if (result.error) {
-        setError(result.error.message || "Unable to create your account. Please try again.");
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(
+          result.error ||
+            "Unable to create your account. Please try again.",
+        );
         return;
       }
 
-      // Clear the form so nothing is left behind after Sign out
+      // Automatically sign in the newly registered user.
+      const signInResult = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (!signInResult || signInResult.error || !signInResult.ok) {
+        setError(
+          "Your account was created, but automatic sign-in failed. Please sign in.",
+       );
+       return;
+      }
+
+      // Clear the form so nothing is left behind after Sign out.
       setName("");
       setEmail("");
       setPassword("");
@@ -71,12 +97,18 @@ export default function SignUpForm() {
         </div>
 
         <div className="p-6 sm:p-8">
-          <h1 className="text-3xl font-bold text-blue-900">Create your account</h1>
+          <h1 className="text-3xl font-bold text-blue-900">
+            Create your account
+          </h1>
           <p className="mt-2 text-gray-700">
             Sign up to start managing your properties and maintenance tasks.
           </p>
 
-          <form key={formKey} onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form
+            key={formKey}
+            onSubmit={handleSubmit}
+            className="mt-6 space-y-5"
+          >
             <div>
               <label
                 htmlFor="name"

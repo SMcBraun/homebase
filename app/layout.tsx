@@ -1,8 +1,10 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import Providers from "@/app/providers";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,6 +43,7 @@ export const metadata: Metadata = {
 // Every page gets the shared header on top and the shared footer at the bottom.
 // The body is a flex column, and each page's <main> uses flex-1, so the footer
 // stays at the bottom even on short pages.
+// Providers makes the Auth.js session available to client components.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -48,9 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <Providers>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </Providers>
       </body>
     </html>
   );

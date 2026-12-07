@@ -1,3 +1,4 @@
+
 "use client";
 
 /*
@@ -5,19 +6,17 @@
 
   PLAIN ENGLISH: Shows the HomeBase logo, who is signed in (with a round
   initials badge), and the main buttons.
-  LOGIC: useSession() tells us if someone is signed in. Signed in: badge,
-  name, My properties, Sign out. Signed out: Sign in and Sign up.
+  LOGIC: Auth.js useSession() tells us if someone is signed in.
+  Signed in: badge, name, My properties, Sign out.
+  Signed out: Sign in and Sign up.
   WHY WE NEED IT: Users can always see which account they are using, and the
   same header on every page keeps the branding consistent.
-  LEARNING GAP: "isPending === false" means the same as the usual
-  not-pending check, but avoids the exclamation mark, which the Mac Terminal
-  treats as a special character when we write files with commands.
 */
 
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { signOut, useSession } from "next-auth/react";
 
 // Turns "Sina.Local" or "Sina Local" into "SL" for the round badge.
 function getInitials(name: string) {
@@ -28,7 +27,8 @@ function getInitials(name: string) {
 
 export default function SiteHeader() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, status } = useSession();
+  const isPending = status === "loading";
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,13 +40,7 @@ export default function SiteHeader() {
     setError("");
 
     try {
-      const result = await authClient.signOut();
-
-      if (result.error) {
-        setError("We couldn't sign you out. Please try again.");
-        return;
-      }
-
+      await signOut({ redirect: false });
       router.replace("/sign-in");
       router.refresh();
     } catch {
@@ -89,7 +83,9 @@ export default function SiteHeader() {
                   </span>
                   <span className="hidden max-w-xs truncate text-sm text-blue-100 sm:inline">
                     Signed in as{" "}
-                    <span className="font-semibold text-white">{signedInName}</span>
+                    <span className="font-semibold text-white">
+                      {signedInName}
+                    </span>
                   </span>
                   <span className="sr-only sm:hidden">
                     Signed in as {signedInName}
@@ -131,7 +127,10 @@ export default function SiteHeader() {
       </div>
 
       {error && (
-        <p role="alert" className="bg-red-50 px-4 py-2 text-center text-sm font-semibold text-red-800">
+        <p
+          role="alert"
+          className="bg-red-50 px-4 py-2 text-center text-sm font-semibold text-red-800"
+        >
           {error}
         </p>
       )}

@@ -1,10 +1,8 @@
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+
+import { auth } from "@/auth";
 
 export async function getCurrentUserId() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await auth();
 
   return session?.user?.id ?? null;
 }
