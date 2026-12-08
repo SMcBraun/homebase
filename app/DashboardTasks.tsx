@@ -1,3 +1,4 @@
+
 "use client";
 
 /*
@@ -9,8 +10,7 @@
   without asking the server for anything.
 
   LOGIC:
-    1. Read the sign-in session (the same one the header uses, so no extra
-       request).
+    1. Read the Auth.js session (the same one the header uses).
     2. Still checking? Show "Loading your tasks...".
     3. Signed out? Show the "Sign in to see your dashboard" message.
     4. Signed in? Work out today's date from the user's own computer clock,
@@ -20,38 +20,24 @@
   WHY WE NEED IT: This is the "client" in the client -> server -> database
   cycle from the rubric's Architecture row. It also covers loading, error,
   and empty states from the Design & UX row.
-
-  LEARNING GAP: Before this change, the page asked for tasks even when nobody
-  was signed in. The server correctly answered 401 (not signed in), but the
-  browser logs every 401 as an error, which lowered the Lighthouse Best
-  Practices score. Checking the session first means we only ask the server
-  when there is someone to ask for.
 */
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import Card from "@/components/Card";
 import EmptyState from "@/components/EmptyState";
 import TaskList from "@/components/TaskList";
-import { authClient } from "@/lib/auth-client";
 import type { DashboardTasksResponse } from "@/lib/types";
 
-/*
-  PLAIN ENGLISH: The possible screens, written as a TypeScript type.
-  LOGIC: Only "ready" carries data, and only "error" carries a message.
-  "signed-out" is still here for a session that expires while the page is open.
-  LEARNING GAP: Listing every state this way means TypeScript warns us if we
-  forget to handle one, instead of the page quietly showing nothing.
-*/
 type LoadState =
   | { status: "loading" }
-  | { status: "signed-out" }
   | { status: "error"; message: string }
   | { status: "ready"; data: DashboardTasksResponse };
 
 /*
   PLAIN ENGLISH: Today's date from the user's computer, as YYYY-MM-DD.
   LEARNING GAP: getMonth() counts January as 0, so we add 1. padStart adds
-  the leading zero (12-1 becomes 12-01) so the date matches the database.
+  the leading zero so the date matches the database.
 */
 function getLocalToday() {
   const now = new Date();
@@ -63,25 +49,36 @@ function getLocalToday() {
 }
 
 export default function DashboardTasks() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const userId = session?.user?.id ?? null;
+  const isPending = sessionStatus === "loading";
+  const isSignedOut = sessionStatus === "unauthenticated";
+
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
-    // Nobody signed in: don't ask the server (no 401, no console error)
-    if (userId === null) return;
+    // Wait until Auth.js has finished checking the session.
+    if (isPending || isSignedOut || userId === null) return;
 
-    // "ignore" stops an old request from updating the page after it closes
+    // "ignore" stops an old request from updating the page after it closes.
     let ignore = false;
 
     async function loadTasks() {
       try {
-        const response = await fetch(`/api/dashboard?today=${getLocalToday()}`, {
-          cache: "no-store",
-        });
+        const response = await fetch(
+          `/api/dashboard?today=${getLocalToday()}`,
+          {
+            cache: "no-store",
+          },
+        );
 
         if (response.status === 401) {
-          if (ignore === false) setState({ status: "signed-out" });
+          if (ignore === false) {
+            setState({
+              status: "error",
+              message: "Your session has expired. Please sign in again.",
+            });
+          }
           return;
         }
 
@@ -101,12 +98,15 @@ export default function DashboardTasks() {
 
         const data = (await response.json()) as DashboardTasksResponse;
 
-        if (ignore === false) setState({ status: "ready", data });
+        if (ignore === false) {
+          setState({ status: "ready", data });
+        }
       } catch {
         if (ignore === false) {
           setState({
             status: "error",
-            message: "Could not reach HomeBase. Check your connection and try again.",
+            message:
+              "Could not reach HomeBase. Check your connection and try again.",
           });
         }
       }
@@ -117,9 +117,9 @@ export default function DashboardTasks() {
     return () => {
       ignore = true;
     };
-  }, [userId]);
+  }, [userId, isPending, isSignedOut]);
 
-  if (isPending || (userId && state.status === "loading")) {
+  if (isPending) {
     return (
       <Card>
         <p role="status" className="text-gray-700">
@@ -129,7 +129,7 @@ export default function DashboardTasks() {
     );
   }
 
-  if (userId === null || state.status === "signed-out") {
+  if (isSignedOut || userId === null) {
     return (
       <EmptyState
         title="Sign in to see your dashboard"
@@ -140,21 +140,21 @@ export default function DashboardTasks() {
     );
   }
 
-  if (state.status === "error") {
-    return (
-      <Card>
-        <p role="alert" className="font-semibold text-red-800">
-          {state.message}
-        </p>
-      </Card>
-    );
-  }
-
   if (state.status === "loading") {
     return (
       <Card>
         <p role="status" className="text-gray-700">
           Loading your tasks…
+        </p>
+      </Card>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <Card>
+        <p role="alert" className="font-semibold text-red-800">
+          {state.message}
         </p>
       </Card>
     );

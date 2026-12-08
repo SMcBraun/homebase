@@ -18,7 +18,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { signIn } from "next-auth/react";
 import PasswordInput from "@/components/PasswordInput";
 import HouseIllustration from "@/components/HouseIllustration";
 
@@ -36,15 +36,16 @@ export default function SignInForm() {
     setIsPending(true);
 
     try {
-      const result = await authClient.signIn.email({
+      const result = await signIn("credentials", {
         email,
         password,
-      });
+        redirect: false,
+    });
 
-      if (result.error) {
-        setError(result.error.message || "Unable to sign in. Please try again.");
-        return;
-      }
+    if (!result || result.error || !result.ok) {
+      setError("Invalid email or password. Please try again.");
+      return;
+    }
 
       // Clear the form so nothing is left behind after Sign out
       setEmail("");

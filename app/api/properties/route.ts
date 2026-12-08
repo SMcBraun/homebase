@@ -1,10 +1,10 @@
+
 // Property Management API (issue #2)
 // GET  /api/properties -> list the signed-in user's properties
 // POST /api/properties -> add a new property for the signed-in user
 
-import { headers } from "next/headers";
 import pool from "@/lib/db";
-import { auth } from "@/lib/auth";
+import { getCurrentUserId } from "@/lib/get-current-user";
 
 // Columns sent back to the browser. Renamed from database style (account_id)
 // to code style (accountId) so they match the Property type in lib/types.ts.
@@ -17,20 +17,10 @@ const PROPERTY_COLUMNS = `
   created_at AS "createdAt",
   updated_at AS "updatedAt"`;
 
-// Who is signed in? Returns their user id, or null if nobody is signed in.
-// Note: can switch to the shared getCurrentUserId() helper once PR #13 is merged.
-async function getSignedInUserId() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  return session?.user?.id ?? null;
-}
-
 // GET: list only the signed-in user's properties, sorted A to Z by name
 export async function GET() {
   try {
-    const userId = await getSignedInUserId();
+    const userId = await getCurrentUserId();
 
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -41,7 +31,7 @@ export async function GET() {
       FROM properties
       WHERE account_id = $1
       ORDER BY name ASC`,
-      [userId]
+      [userId],
     );
 
     return Response.json({ properties: result.rows });
@@ -50,7 +40,7 @@ export async function GET() {
 
     return Response.json(
       { error: "Failed to fetch properties" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -58,7 +48,7 @@ export async function GET() {
 // POST: add a new property owned by the signed-in user
 export async function POST(request: Request) {
   try {
-    const userId = await getSignedInUserId();
+    const userId = await getCurrentUserId();
 
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -70,10 +60,7 @@ export async function POST(request: Request) {
     try {
       body = await request.json();
     } catch {
-      return Response.json(
-        { error: "Invalid JSON body" },
-        { status: 400 }
-      );
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
     if (
@@ -83,7 +70,7 @@ export async function POST(request: Request) {
     ) {
       return Response.json(
         { error: "Invalid request body" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -95,7 +82,7 @@ export async function POST(request: Request) {
     if (Object.keys(data).some((key) => !allowedFields.includes(key))) {
       return Response.json(
         { error: "Unknown field provided" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -103,7 +90,7 @@ export async function POST(request: Request) {
     if (typeof data.name !== "string" || !data.name.trim()) {
       return Response.json(
         { error: "A property name is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -112,7 +99,7 @@ export async function POST(request: Request) {
     if (name.length > 150) {
       return Response.json(
         { error: "Property name must be 150 characters or less" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -120,7 +107,7 @@ export async function POST(request: Request) {
     if (typeof data.location !== "string" || !data.location.trim()) {
       return Response.json(
         { error: "A property location is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -142,19 +129,16 @@ export async function POST(request: Request) {
       `INSERT INTO properties (account_id, name, location, notes)
       VALUES ($1, $2, $3, $4)
       RETURNING ${PROPERTY_COLUMNS}`,
-      [userId, name, location, notes]
+      [userId, name, location, notes],
     );
 
-    return Response.json(
-      { property: result.rows[0] },
-      { status: 201 }
-    );
+    return Response.json({ property: result.rows[0] }, { status: 201 });
   } catch (error) {
     console.error("Failed to create property:", error);
 
     return Response.json(
       { error: "Failed to create property" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

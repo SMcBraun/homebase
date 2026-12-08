@@ -1,11 +1,11 @@
+
 // Property Management API (issue #2)
 // GET    /api/properties/[propertyId] -> show one property
 // PATCH  /api/properties/[propertyId] -> edit a property
 // DELETE /api/properties/[propertyId] -> remove a property (its tasks are removed too)
 
-import { headers } from "next/headers";
 import pool from "@/lib/db";
-import { auth } from "@/lib/auth";
+import { getCurrentUserId } from "@/lib/get-current-user";
 
 // Columns sent back to the browser, matching the Property type in lib/types.ts
 const PROPERTY_COLUMNS = `
@@ -22,23 +22,13 @@ const PROPERTY_COLUMNS = `
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Who is signed in? Returns their user id, or null if nobody is signed in.
-// Note: can switch to the shared getCurrentUserId() helper once PR #13 is merged.
-async function getSignedInUserId() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  return session?.user?.id ?? null;
-}
-
 // GET: show one property, only if it belongs to the signed-in user
 export async function GET(
   _request: Request,
   ctx: RouteContext<"/api/properties/[propertyId]">
 ) {
   try {
-    const userId = await getSignedInUserId();
+    const userId = await getCurrentUserId();
 
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -84,7 +74,7 @@ export async function PATCH(
   ctx: RouteContext<"/api/properties/[propertyId]">
 ) {
   try {
-    const userId = await getSignedInUserId();
+    const userId = await getCurrentUserId();
 
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -227,7 +217,7 @@ export async function DELETE(
   ctx: RouteContext<"/api/properties/[propertyId]">
 ) {
   try {
-    const userId = await getSignedInUserId();
+    const userId = await getCurrentUserId();
 
     if (!userId) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
