@@ -8,9 +8,9 @@ HomeBase helps homeowners keep track of their properties and home maintenance in
 
 Homeowners juggle many recurring chores: cleaning gutters, changing air filters, servicing the water heater. These tasks are easy to forget until something breaks, and receipts and notes end up scattered. HomeBase gives every home its own maintenance list, highlights what is overdue first, and keeps a history of completed work with notes and actual costs.
 
-**Intended users:** homeowners, and people who look after more than one home (for example, a family home and a rental).
+**Intended users:** Homeowners and people who look after more than one home, such as a family home and a rental property.
 
-**Main user flow:** sign up, add a property, add maintenance tasks with due dates and estimated costs, check the Dashboard to see what is overdue or coming up, mark tasks as done with notes and the actual cost, then review the property's Completion History.
+**Main user flow:** Sign up, add a property, add maintenance tasks with due dates and estimated costs, check the Dashboard to see what is overdue or coming up, mark tasks as done with notes and actual costs, then review the property's Completion History.
 
 ## Team Members
 
@@ -20,118 +20,133 @@ Homeowners juggle many recurring chores: cleaning gutters, changing air filters,
 
 ## Features
 
-- **Accounts:** sign up, sign in, sign out, and a header that shows who is signed in
-- **Protected data:** every API route checks who is signed in, and users can only see and change their own properties, tasks, and history
-- **Dashboard (home page):** overdue tasks first, then upcoming tasks, across all of the user's properties; each task links to its details
-- **Properties:** add, list, edit, and delete (with a clear warning before deleting)
-- **Maintenance Tasks:** add, list, edit, mark as done, put back on the to-do list, and delete; overdue and due-soon tasks are color coded
-- **Completion History:** each finished task is saved with its notes and actual cost; records can be edited or deleted
-- **Usability:** password show/hide button, US dollar (USD) cost fields, loading, empty, and error messages, and a responsive layout for phones and desktops
+- **Accounts:** Sign up, sign in, and sign out using Auth.js v5.
+- **Protected data:** API routes check the authenticated user's session. Users can only see and manage their own properties, tasks, and completion history.
+- **Dashboard (home page):** Overdue tasks first, followed by upcoming tasks across the user's properties. Each task links to its details.
+- **Properties:** Add, list, edit, and delete properties, with a confirmation before deletion.
+- **Maintenance Tasks:** Add, list, edit, mark as completed, return to the pending list, and delete tasks. Overdue and due-soon tasks are color coded.
+- **Completion History:** Completed tasks are saved with notes and actual costs. History records can be edited or deleted.
+- **Usability:** Password show/hide button, US dollar (USD) cost fields, loading, empty, and error messages, and a responsive layout for phones and desktops.
 
 ## Tech Stack
 
-- Next.js 16 (App Router) with TypeScript
+- Next.js 16 with App Router and TypeScript
+- React 19
 - Tailwind CSS v4
-- PostgreSQL on Neon (`pg` connection pool)
-- Better Auth for sign-in (switch to Auth.js v5 in progress; see Known Issues)
-- Vercel hosting
+- PostgreSQL on Neon using the `pg` connection pool
+- Auth.js v5 (NextAuth.js) for authentication and session management
+- Vercel for hosting
 - ESLint and Prettier
+
+**Password compatibility note:** The `better-auth` package remains in `package.json` only for its password utilities. These utilities verify password hashes from existing accounts and hash passwords for new registrations using a compatible format. Auth.js v5 handles authentication, credentials sign-in, and session management.
 
 ## Design System
 
-- **Palette:** navy brand (blue-950 to blue-800), amber action buttons (amber-400 with gray-900 text), red-800 for overdue and delete, sky-to-cream page background
-- **Type scale:** hero text-4xl/5xl, page title text-3xl, section heading text-2xl, body text-base/lg, details text-sm
-- **Accessibility:** colors chosen to pass WCAG AA and AAA contrast; visible keyboard focus outlines; labels on every form field; buttons at least 44px tall
-- **Shared components (`components/`):** SiteHeader, SiteFooter, PageHeading, Card, EmptyState, TaskList, PasswordInput, MoneyInput, HouseIllustration
+- **Palette:** Navy brand (blue-950 to blue-800), amber action buttons (amber-400 with gray-900 text), red-800 for overdue and delete states, and a sky-to-cream page background.
+- **Type scale:** Hero text-4xl/5xl, page title text-3xl, section heading text-2xl, body text-base/lg, and details text-sm.
+- **Accessibility considerations:** Visible keyboard focus outlines, labels on form fields, and buttons designed for comfortable interaction. Color contrast should be checked against WCAG requirements.
+- **Shared components (`components/`):** SiteHeader, SiteFooter, PageHeading, Card, EmptyState, TaskList, PasswordInput, MoneyInput, and HouseIllustration.
 
 ## Getting Started (Local Setup)
 
 1. Clone the repository and install dependencies:
 
-   ~~~bash
+   ```bash
    git clone https://github.com/SMcBraun/homebase.git
    cd homebase
    npm install
-   ~~~
+   ```
 
-2. Create a PostgreSQL database (we use Neon). In the Neon SQL Editor, run `database/schema.sql`, then the files in `database/migrations` in order.
+2. Create a PostgreSQL database. HomeBase uses Neon. In the Neon SQL Editor, run `database/schema.sql`, followed by the files in `database/migrations` in order.
 
-3. Create a `.env.local` file in the project folder with these settings (ask the team for the values; never commit this file):
+3. Create a `.env.local` file in the project folder with these settings. Ask the team for the database connection string and configure a secure Auth.js secret. Never commit this file.
 
-   ~~~
+   ```env
    DATABASE_URL=your-postgres-connection-string
-   BETTER_AUTH_SECRET=a-long-random-secret
-   BETTER_AUTH_URL=http://localhost:3000
-   ~~~
+   AUTH_SECRET=your-auth-secret
+   ```
 
-4. Optional: check the database connection with `npx tsx scripts/test-db.ts`.
+4. Optional: check the database connection with:
+
+   ```bash
+   npx tsx scripts/test-db.ts
+   ```
 
 5. Start the development server and open http://localhost:3000:
 
-   ~~~bash
+   ```bash
    npm run dev
-   ~~~
+   ```
 
-   **Mac tip:** if the database connection times out, start with `NODE_OPTIONS=--dns-result-order=ipv4first npm run dev`.
+   **Mac tip:** If the database connection times out, try:
+
+   ```bash
+   NODE_OPTIONS=--dns-result-order=ipv4first npm run dev
+   ```
 
 ## Deployment (Vercel)
 
 - The GitHub repository is connected to a Vercel project.
-- Every pull request gets its own **preview** deployment; merging into `main` updates **production**.
-- In Vercel, go to **Settings > Environment Variables** and add `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` (set to the site's own address) for **Production, Preview, and Development**, then redeploy.
+- Pull requests receive Preview deployments, and merging into `main` updates Production.
+- In Vercel, open **Settings → Environment Variables** and configure:
+  - `DATABASE_URL`: The PostgreSQL connection string.
+  - `AUTH_SECRET`: The secret used by Auth.js to protect authentication tokens and sessions.
+- Configure these variables for the appropriate Preview and Production environments. Configure Development as well if using Vercel's development environment.
+- Keep secret values out of GitHub and source code.
+- Redeploy after adding or changing environment variables so the deployment uses the updated configuration.
 
 ## API Routes
 
-All routes return JSON. Every route except the auth route requires a signed-in user and returns **401** if no one is signed in, **400** for invalid input, and **404** if the item does not exist or belongs to another user.
+All routes return JSON. Protected property, task, history, and dashboard routes require an authenticated user and return **401** when no user is signed in. Invalid input returns **400**, and a missing resource or a resource belonging to another user returns **404**.
+
+Authentication and registration routes are accessible without an existing session.
 
 | Method | Route | What it does |
 |---|---|---|
-| GET, POST | `/api/auth/[...all]` | Sign-up, sign-in, sign-out, and session (handled by the auth library) |
-| GET | `/api/dashboard?today=YYYY-MM-DD` | The user's pending tasks from all properties, split into `overdue` and `upcoming` using the browser's date |
-| GET | `/api/properties` | List the user's properties (A to Z) |
-| POST | `/api/properties` | Add a property: `name`, `location`, optional `notes` |
-| GET | `/api/properties/[propertyId]` | One property |
-| PATCH | `/api/properties/[propertyId]` | Update a property |
-| DELETE | `/api/properties/[propertyId]` | Delete a property and its tasks |
-| GET | `/api/properties/[propertyId]/tasks` | List the property's tasks (soonest due first) |
-| POST | `/api/properties/[propertyId]/tasks` | Add a task: `title`, `dueDate` (YYYY-MM-DD), optional `category`, `description`, `estimatedCost` |
-| PATCH | `/api/properties/[propertyId]/tasks/[taskId]` | Edit a task, or set `status` to `completed` (with optional `completionNotes` and `actualCost`, which creates a history record) or back to `pending` |
-| DELETE | `/api/properties/[propertyId]/tasks/[taskId]` | Delete a task |
-| GET | `/api/properties/[propertyId]/history` | List the property's completion records |
-| PATCH | `/api/properties/[propertyId]/history/[recordId]` | Edit a completion record's notes or actual cost |
-| DELETE | `/api/properties/[propertyId]/history/[recordId]` | Delete a completion record |
+| GET, POST | `/api/auth/[...nextauth]` | Auth.js authentication handlers, including credentials sign-in and session handling |
+| POST | `/api/register` | Validates registration details, creates a user, and stores the compatible credential password hash |
+| GET | `/api/dashboard?today=YYYY-MM-DD` | Returns the user's pending tasks from all properties, split into overdue and upcoming tasks using the supplied date |
+| GET | `/api/properties` | Lists the authenticated user's properties in alphabetical order |
+| POST | `/api/properties` | Adds a property with `name`, `location`, and optional `notes` |
+| GET | `/api/properties/[propertyId]` | Retrieves one property |
+| PATCH | `/api/properties/[propertyId]` | Updates a property |
+| DELETE | `/api/properties/[propertyId]` | Deletes a property and its associated tasks |
+| GET | `/api/properties/[propertyId]/tasks` | Lists the property's tasks, ordered by due date |
+| POST | `/api/properties/[propertyId]/tasks` | Adds a task with `title`, `dueDate` (YYYY-MM-DD), and optional `category`, `description`, and `estimatedCost` |
+| PATCH | `/api/properties/[propertyId]/tasks/[taskId]` | Updates a task, marks it completed with optional `completionNotes` and `actualCost`, or returns it to pending status |
+| DELETE | `/api/properties/[propertyId]/tasks/[taskId]` | Deletes a task |
+| GET | `/api/properties/[propertyId]/history` | Lists the property's completion records |
+| PATCH | `/api/properties/[propertyId]/history/[recordId]` | Updates a completion record's notes or actual cost |
+| DELETE | `/api/properties/[propertyId]/history/[recordId]` | Deletes a completion record |
 
-**Data flow example (client > route handler > database):** the Dashboard's `DashboardTasks` client component calls `GET /api/dashboard`, the route handler checks the session and queries PostgreSQL, and the page shows the results.
+**Data flow example (client → route handler → database):** The `DashboardTasks` client component calls `GET /api/dashboard`. The route handler checks the Auth.js session, queries PostgreSQL for the authenticated user's tasks, and returns the results for the dashboard to display.
 
 ## Team Workflow
 
 - The `main` branch is protected. No direct pushes.
-- Create a feature branch for each task using `feature/task-name` (for example, `feature/user-auth`).
-- Open a pull request to merge into `main`. At least one teammate must review and approve it.
+- Create a feature branch for each task using `feature/task-name`, for example `feature/user-auth`.
+- Open a pull request to merge changes into `main`.
+- At least one teammate should review and approve each pull request before merging.
 
 ## Code Quality
 
-- Keep TypeScript strict mode enabled and do not use the explicit `any` type.
-- Use Next.js App Router conventions, with Server Components by default and
-  Client Components only where browser interaction requires them.
-- Prefer Tailwind utility classes; use custom CSS only when utilities are not
-  an appropriate fit.
-- Use PascalCase for React components, camelCase for hooks and functions, and
-  lowercase kebab-case for route segments. Follow framework conventions where
-  they require a different filename.
-- Run `npm run lint`, `npx tsc --noEmit`, and `npx prettier --check <changed files>`
-  before requesting review.
+- Keep TypeScript strict mode enabled and avoid the explicit `any` type.
+- Use Next.js App Router conventions, with Server Components by default and Client Components only where browser interaction requires them.
+- Prefer Tailwind utility classes; use custom CSS only when utilities are not an appropriate fit.
+- Use PascalCase for React components, camelCase for hooks and functions, and lowercase kebab-case for route segments. Follow framework conventions where they require a different filename.
+- Run `npm run lint`, `npx tsc --noEmit`, and `npx prettier --check <changed files>` before requesting review.
 
 ## Testing
 
-There is no automated test runner yet. Before each pull request we run `npm run lint` and `npx tsc --noEmit`, then test by hand: sign up, sign in, add a property, add a task, check the Dashboard, mark the task as done, check Completion History, edit and delete, and sign out.
+There is no automated test runner yet. Before pull requests, the team runs `npm run lint` and `npx tsc --noEmit`, then performs manual checks.
+
+The manual test flow includes signing up, signing in, adding a property, adding a maintenance task, checking the Dashboard, marking a task as completed, checking Completion History, editing and deleting records, and signing out.
 
 ## Known Issues and Opportunities
 
-- **Sign-in library:** HomeBase currently uses Better Auth. The course requires Auth.js v5 or Clerk, so we are switching to Auth.js v5.
-- **Recurring schedules** (issue #7) are planned but not built yet (for example, "change the air filter every 3 months").
-- **Automated tests:** add a test runner and tests for the API routes.
-- **History change log:** completion records can be edited, so a future version could keep a log of each change for a clear audit trail.
-- **Open Graph image:** link previews do not have an image yet.
-- **Dependencies:** `npm audit` reports 2 package warnings to review in a future update.
-- **Profile settings:** users cannot yet change their name or password inside the app.
+- **Recurring schedules:** Recurring maintenance schedules (issue #7), such as changing an air filter every three months, are planned but not yet implemented.
+- **Automated tests:** Add a test runner and automated tests for API routes and authentication flows.
+- **History change log:** Completion records can be edited. A future version could keep a log of changes for a clearer audit trail.
+- **Open Graph image:** Link previews do not have a dedicated image yet.
+- **Dependencies:** `npm audit` has reported two package vulnerabilities that should be reviewed in a future dependency update.
+- **Profile settings:** Users cannot yet change their name or password inside the application.
